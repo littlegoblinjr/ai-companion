@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: app_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  backend:
+    build: ./AI_therapy_project
+    restart: always
+    env_file:
+      - ./AI_therapy_project/.env
+    ports:
+      - "8000:8000"
+    environment:
+      # Database connection (points to 'db' service)
+      DATABASE_URL: postgresql+asyncpg://postgres:password@db:5432/app_db
+
+      # Keys (You can also put these in a .env file)
+      # OPENAI_API_KEY: start-with-sk-...
+      # PERPLEXITY_API_KEY: start-with-pplx-...
+
+      # Ensure espeak library is found
+      PHONEMIZER_ESPEAK_LIBRARY: /usr/lib/x86_64-linux-gnu/libespeak-ng.so.1
+    depends_on:
+      - db
+    volumes:
+      # Mount code for hot reloading (optional)
+      - ./AI_therapy_project:/app
+
+      # Persist huggingface cache so models don't redownload
+      - ./AI_therapy_project/neutts-air/hf-cache:/root/.cache/huggingface
+
+  frontend:
+    build:
+      context: ./ai-companion-ui
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
