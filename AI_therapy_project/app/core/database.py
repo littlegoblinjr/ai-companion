@@ -18,10 +18,10 @@ Base = declarative_base()
 
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo = True,
-    future= True,
+    echo=True,
+    future=True,
     connect_args={
-        "statement_cache_size": 0,  # REQUIRED for Supabase pooler
+        "prepared_statement_cache_size": 0,  # Required for Neon/PgBouncer transaction-mode pooler
     },
 )
 
